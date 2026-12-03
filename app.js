@@ -261,7 +261,8 @@
         return;
       }
     } catch (_) { /* corrupted */ }
-    state.timers = generateSampleData();
+    // First visit: start with a clean slate (no demo data)
+    state.timers = [];
     saveTimers();
   }
 

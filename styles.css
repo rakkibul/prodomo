@@ -2438,3 +2438,8 @@ input,
   box-shadow: var(--shadow-sm);
   pointer-events: none;
 }
+
+/* No timers yet: hide the empty "Today's progress" frame */
+.today-insight:empty {
+  display: none;
+}
