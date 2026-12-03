@@ -2,7 +2,15 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <!-- PWA -->
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#181715" id="metaThemeColor">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Prodomo">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
   <meta name="description" content="Prodomo — A premium multi-timer productivity app. Track time across tasks, visualize daily, weekly, and monthly analytics.">
   <title>Prodomo — Multi-Timer Productivity Tracker</title>
   <!-- Google Fonts: Instrument Sans, Instrument Serif, JetBrains Mono -->
@@ -468,5 +476,26 @@
   </div>
   <!-- App Script -->
   <script src="app.js"></script>
+  <!-- PWA: keep the browser/status-bar colour in sync with the app theme, and register the service worker -->
+  <script>
+    (function () {
+      var meta = document.getElementById('metaThemeColor');
+      function syncThemeColor() {
+        if (!meta) return;
+        var dark = document.body.getAttribute('data-theme') === 'dark';
+        meta.setAttribute('content', dark ? '#181715' : '#faf9f6');
+      }
+      syncThemeColor();
+      new MutationObserver(syncThemeColor).observe(document.body, { attributes: true, attributeFilter: ['data-theme'] });
+
+      if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+        window.addEventListener('load', function () {
+          navigator.serviceWorker.register('sw.js').catch(function (err) {
+            console.warn('Service worker registration failed:', err);
+          });
+        });
+      }
+    })();
+  </script>
 </body>
 </html>
