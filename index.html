@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Prodomo — A premium multi-timer productivity app. Track time across tasks, visualize daily, weekly, and monthly analytics.">
+  <title>Prodomo — Multi-Timer Productivity Tracker</title>
+  <!-- Google Fonts: Instrument Sans, Instrument Serif, JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+  <!-- App Styles (With Live UI Rollback/Theme Toggle Switcher) -->
+  <link id="app-stylesheet" rel="stylesheet" href="styles.css">
+  <script>
+    (function() {
+      var uiVersion = localStorage.getItem('prodomo_ui_version') || 'redesign';
+      if (uiVersion === 'legacy') {
+        document.getElementById('app-stylesheet').setAttribute('href', 'styles-legacy.css');
+        document.documentElement.classList.add('ui-legacy');
+      } else {
+        document.documentElement.classList.add('ui-redesign');
+      }
+    })();
+  </script>
+  <!-- Favicon -->
+  <link rel="icon" type="image/png" href="assets/mascot-favicon.png?v=2">
+</head>
+<body data-theme="light">
+  <!-- ═══════════════════════════════════════════ -->
+  <!-- HEADER                                      -->
+  <!-- ═══════════════════════════════════════════ -->
+  <header class="app-header">
+    <div class="header-left" title="Go to Home">
+      <img class="app-logo app-logo--dark" src="assets/logo-light.png" alt="Prodomo logo">
+      <img class="app-logo app-logo--light" src="assets/logo-dark.png" alt="Prodomo logo">
+    </div>
+    <nav class="header-nav">
+      <button class="nav-btn active" data-view="timers">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"></circle>
+          <polyline points="12 6 12 12 16 14"></polyline>
+        </svg>
+        <span>Timers</span>
+      </button>
+      <button class="nav-btn" data-view="dashboard">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="18" y1="20" x2="18" y2="10"></line>
+          <line x1="12" y1="20" x2="12" y2="4"></line>
+          <line x1="6" y1="20" x2="6" y2="14"></line>
+        </svg>
+        <span>Dashboard</span>
+      </button>
+      <button class="nav-btn" data-view="settings">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3"></circle>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+        </svg>
+        <span>Settings</span>
+      </button>
+    </nav>
+    <div class="header-right">
+      <button class="theme-toggle" id="themeToggle" title="Toggle theme">
+        <!-- JS will set sun/moon SVG -->
+      </button>
+    </div>
+  </header>
+  <!-- ═══════════════════════════════════════════ -->
+  <!-- MAIN CONTENT                                -->
+  <!-- ═══════════════════════════════════════════ -->
+  <main class="app-main">
+    <!-- ─────────────────────────── -->
+    <!-- TIMERS VIEW                 -->
+    <!-- ─────────────────────────── -->
+    <section class="view timers-view active" id="timersView">
+      <div class="view-header">
+        <div class="view-title-area">
+          <h2>My Timers</h2>
+          <span class="timer-count" id="timerCount">0 timers</span>
+        </div>
+        <div class="view-actions">
+          <div class="search-box">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input type="text" id="searchInput" placeholder="Search timers...">
+          </div>
+          <select class="filter-select" id="categoryFilter">
+            <option value="all">All Categories</option>
+          </select>
+          <select class="sort-select" id="sortSelect">
+            <option value="newest">Newest First</option>
+            <option value="oldest">Oldest First</option>
+            <option value="name">A–Z</option>
+            <option value="time">Most Time</option>
+            <option value="running">Running First</option>
+          </select>
+        </div>
+      </div>
+      <!-- Today's progress insight -->
+      <div class="today-insight" id="todayInsight">
+        <!-- Filled by JS -->
+      </div>
+      <!-- Empty state -->
+      <div class="empty-state hidden" id="emptyState">
+        <svg class="empty-icon" width="120" height="120" viewBox="0 0 120 120" fill="none">
+          <circle cx="60" cy="60" r="50" stroke="currentColor" stroke-width="2" stroke-dasharray="6 4" opacity="0.3"/>
+          <circle cx="60" cy="60" r="30" stroke="currentColor" stroke-width="2" opacity="0.4"/>
+          <line x1="60" y1="60" x2="60" y2="40" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" opacity="0.5"/>
+          <line x1="60" y1="60" x2="75" y2="65" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity="0.4"/>
+          <circle cx="60" cy="60" r="3" fill="currentColor" opacity="0.5"/>
+        </svg>
+        <h3>No timers yet</h3>
+        <p>Create your first timer and start tracking your activities. Stay productive, one session at a time.</p>
+        <button class="btn btn-primary" id="emptyStateBtn">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+          </svg>
+          Create Timer
+        </button>
+      </div>
+      <!-- Timer cards grid -->
+      <div class="timer-grid" id="timerGrid">
+        <!-- Timer cards rendered by JS -->
+      </div>
+    </section>
+    <!-- ─────────────────────────── -->
+    <!-- DASHBOARD VIEW              -->
+    <!-- ─────────────────────────── -->
+    <section class="view dashboard-view" id="dashboardView">
+      <div class="view-header">
+        <div class="view-title-area">
+          <h2>Dashboard</h2>
+        </div>
+        <div class="dashboard-tabs">
+          <button class="tab-btn active" data-period="daily">Daily</button>
+          <button class="tab-btn" data-period="weekly">Weekly</button>
+          <button class="tab-btn" data-period="monthly">Monthly</button>
+        </div>
+        <button class="btn btn-outline" id="exportBtn">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+          Export CSV
+        </button>
+      </div>
+      <!-- Summary cards -->
+      <div class="summary-grid" id="summaryGrid">
+        <!-- Filled by JS -->
+      </div>
+      <!-- Charts -->
+      <div class="charts-grid" id="chartsGrid">
+        <div class="chart-card">
+          <div class="chart-card-header">
+            <h3>Time Distribution</h3>
+            <div class="chart-toggle-pill" id="distTogglePill">
+              <button class="toggle-pill-btn active" data-mode="category">By Category</button>
+              <button class="toggle-pill-btn" data-mode="timer">By Timer</button>
+            </div>
+          </div>
+          <canvas id="distributionChart"></canvas>
+        </div>
+        <div class="chart-card">
+          <h3>Activity Breakdown</h3>
+          <canvas id="breakdownChart"></canvas>
+        </div>
+        <div class="chart-card full-width">
+          <h3>Productivity Trend</h3>
+          <canvas id="trendChart"></canvas>
+        </div>
+      </div>
+      <!-- Recent sessions -->
+      <div class="recent-sessions">
+        <h3>Recent Sessions</h3>
+        <div class="sessions-list" id="sessionsList">
+          <!-- Filled by JS -->
+        </div>
+      </div>
+    </section>
+    <!-- ─────────────────────────── -->
+    <!-- SETTINGS VIEW               -->
+    <!-- ─────────────────────────── -->
+    <section class="view settings-view" id="settingsView">
+      <div class="view-header">
+        <div class="view-title-area">
+          <h2>Settings</h2>
+        </div>
+      </div>
+      <div class="settings-container">
+        <!-- Account & Cloud Backup Section -->
+        <div class="settings-card">
+          <div class="settings-card-header">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+              <circle cx="12" cy="7" r="4"></circle>
+            </svg>
+            <h3>Account & Backup</h3>
+          </div>
+          <div class="settings-card-body">
+            <p class="settings-desc">Securely back up your timers and dashboard data to your Google account. You can restore your data on any device by signing in again.</p>
+            
+            <div id="googleAuthSection">
+              <!-- Signed Out State -->
+              <div id="googleSignedOut" class="auth-state">
+                <button class="btn btn-google" id="googleSignInBtn">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                    <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
+                    <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
+                    <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22c-.62-.27-1.15-.63-1.55-1.07l2.36-1.56z" fill="#FBBC05"/>
+                    <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
+                  </svg>
+                  <span>Sign in with Google</span>
+                </button>
+              </div>
+              <!-- Signed In State -->
+              <div id="googleSignedIn" class="auth-state hidden">
+                <div class="user-profile-card">
+                  <div class="user-avatar" id="userAvatar">U</div>
+                  <div class="user-info">
+                    <div class="user-name" id="userName">User Name</div>
+                    <div class="user-email" id="userEmail">user@example.com</div>
+                    <div class="sync-status" id="syncStatus">Not synced yet</div>
+                  </div>
+                </div>
+                <div class="backup-actions">
+                  <button class="btn btn-primary" id="googleSyncBtn">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"></path>
+                    </svg>
+                    <span>Sync Data</span>
+                  </button>
+                  <button class="btn btn-outline" id="googleRestoreBtn">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M3 15v4c0 1.1.9 2 2 2h14a2 2 0 0 0 2-2v-4M17 9l-5 5-5-5M12 12.8V3"></path>
+                    </svg>
+                    <span>Restore Saved Data</span>
+                  </button>
+                  <button class="btn btn-ghost danger" id="googleDisconnectBtn">Disconnect Account</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <!-- Preferences Section -->
+        <div class="settings-card">
+          <div class="settings-card-header">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+              <line x1="9" y1="3" x2="9" y2="21"></line>
+            </svg>
+            <h3>App Preferences</h3>
+          </div>
+          <div class="settings-card-body">
+            <p class="settings-desc">Reset your layout, navigation views, search history, color themes, sorting state, and filters to their defaults.</p>
+            <button class="btn btn-outline" id="resetPrefBtn">Reset App Preferences</button>
+          </div>
+        </div>
+        <!-- Danger Zone Section -->
+        <div class="settings-card danger-card">
+          <div class="settings-card-header">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+              <line x1="12" y1="9" x2="12" y2="13"></line>
+              <line x1="12" y1="17" x2="12.01" y2="17"></line>
+            </svg>
+            <h3>Danger Zone</h3>
+          </div>
+          <div class="settings-card-body">
+            <div class="danger-zone-item">
+              <div class="danger-info">
+                <h4>Trash / Bin</h4>
+                <p>View recently deleted timers. Trashed timers are automatically deleted permanently after 30 days.</p>
+              </div>
+              <button class="btn btn-outline" id="openTrashBtn">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="3 6 5 6 21 6"></polyline>
+                  <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                </svg>
+                <span>Open Trash / Bin</span>
+              </button>
+            </div>
+            <div class="danger-zone-item">
+              <div class="danger-info">
+                <h4>Reset All Timers & Dashboard Data</h4>
+                <p>Permanently delete all active timers, all session histories, dashboard stats, and trash data. This action is irreversible.</p>
+              </div>
+              <button class="btn btn-danger" id="resetAllDataBtn">Reset All Data</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+  <!-- ═══════════════════════════════════════════ -->
+  <!-- CREATE / EDIT TIMER MODAL                   -->
+  <!-- ═══════════════════════════════════════════ -->
+  <div class="modal-overlay" id="timerModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="modalTitle">Create Timer</h3>
+        <button class="modal-close" id="modalClose" title="Close">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <form id="timerForm">
+        <div class="form-group">
+          <label for="taskName">Task Name <span style="color:var(--danger)">*</span></label>
+          <input type="text" id="taskName" required placeholder="e.g., Study Control Systems" autocomplete="off">
+        </div>
+        <div class="form-group">
+          <label for="taskCategory">Category</label>
+          <select id="taskCategory">
+            <option value="">Select category</option>
+            <option value="Study">📚 Study</option>
+            <option value="Work">💼 Work</option>
+            <option value="Exercise">🏃 Exercise</option>
+            <option value="Reading">📖 Reading</option>
+            <option value="Meeting">🤝 Meeting</option>
+            <option value="Coding">💻 Coding</option>
+            <option value="Writing">✍️ Writing</option>
+            <option value="Other">📌 Other</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Color</label>
+          <div class="color-picker" id="colorPicker">
+            <!-- Color swatches rendered by JS -->
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="taskNotes">Notes</label>
+          <textarea id="taskNotes" rows="3" placeholder="Optional notes about this task..."></textarea>
+        </div>
+        <div class="form-actions">
+          <button type="button" class="btn btn-ghost" id="modalCancel">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="modalSubmit">Create Timer</button>
+        </div>
+      </form>
+    </div>
+  </div>
+  <!-- ═══════════════════════════════════════════ -->
+  <!-- DELETE CONFIRMATION MODAL                   -->
+  <!-- ═══════════════════════════════════════════ -->
+  <div class="modal-overlay" id="deleteModal">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h3>Delete Timer</h3>
+      </div>
+      <p class="modal-body-text">Are you sure you want to delete this timer? All session data will be lost. This action cannot be undone.</p>
+      <div class="form-actions">
+        <button class="btn btn-ghost" id="deleteCancelBtn">Cancel</button>
+        <button class="btn btn-danger" id="deleteConfirmBtn">Delete</button>
+      </div>
+    </div>
+  </div>
+  <!-- ═══════════════════════════════════════════ -->
+  <!-- TRASH / BIN MODAL                           -->
+  <!-- ═══════════════════════════════════════════ -->
+  <div class="modal-overlay" id="trashModal">
+    <div class="modal modal-lg" style="max-width: 700px;">
+      <div class="modal-header">
+        <h3>Trash / Bin</h3>
+        <button class="modal-close" id="trashModalClose" title="Close">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body" style="padding: 24px;">
+        <p class="trash-intro" style="margin-top: 0; margin-bottom: 20px; color: var(--text-secondary); font-size: 0.9rem;">Timers remain in the Trash for 30 days before being permanently deleted.</p>
+        
+        <!-- Trash empty state -->
+        <div class="trash-empty-state" id="trashEmptyState" style="text-align: center; padding: 48px 0; color: var(--text-tertiary);">
+          <div style="font-size: 3rem; margin-bottom: 12px;">🗑️</div>
+          <h4 style="margin: 0 0 8px 0; color: var(--text-primary); font-size: 1.1rem;">Trash is empty</h4>
+          <p style="margin: 0; font-size: 0.85rem;">Timers you delete will appear here for 30 days.</p>
+        </div>
+        <!-- Trash list -->
+        <div class="trash-list hidden" id="trashList" style="display: flex; flex-direction: column; gap: 12px; max-height: 400px; overflow-y: auto; padding-right: 4px;">
+          <!-- Trashed timers rendered by JS -->
+        </div>
+      </div>
+    </div>
+  </div>
+  <!-- ═══════════════════════════════════════════ -->
+  <!-- RESET PREFERENCES CONFIRMATION MODAL         -->
+  <!-- ═══════════════════════════════════════════ -->
+  <div class="modal-overlay" id="resetPrefModal">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h3>Reset Preferences?</h3>
+      </div>
+      <p class="modal-body-text" style="padding: 0 24px; color: var(--text-secondary); font-size: 0.9rem; line-height: 1.5; margin-bottom: 24px;">Are you sure you want to reset your preferences? This will reset your theme, view, and filters, but your timers and tracking data will not be touched.</p>
+      <div class="form-actions" style="padding: 16px 24px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 12px; margin-top: 0;">
+        <button class="btn btn-ghost" id="resetPrefCancelBtn">Cancel</button>
+        <button class="btn btn-primary" id="resetPrefConfirmBtn">Reset</button>
+      </div>
+    </div>
+  </div>
+  <!-- ═══════════════════════════════════════════ -->
+  <!-- RESET ALL DATA CONFIRMATION MODAL            -->
+  <!-- ═══════════════════════════════════════════ -->
+  <div class="modal-overlay" id="resetAllModal">
+    <div class="modal modal-sm" style="max-width: 450px;">
+      <div class="modal-header" style="border-bottom: 1px solid var(--border); padding-bottom: 12px; margin-bottom: 16px;">
+        <h3 style="color: var(--danger); margin: 0; font-size: 1.2rem;">Reset All Data?</h3>
+      </div>
+      <p class="modal-body-text" style="padding: 0 24px; color: var(--text-secondary); font-size: 0.9rem; line-height: 1.5; margin-bottom: 16px;"><strong>WARNING:</strong> This is a highly destructive action! All active timers, session history, dashboard records, and Trash data will be permanently deleted. This cannot be undone.</p>
+      <div class="form-group" style="padding: 0 24px; margin-bottom: 16px;">
+        <label for="resetConfirmText" style="display: block; font-weight: 600; font-size: 0.8rem; margin-bottom: 8px; color: var(--text-primary);">To confirm, type <span style="color: var(--danger); font-family: monospace; font-weight: 700;">RESET ALL</span> below:</label>
+        <input type="text" id="resetConfirmText" placeholder="RESET ALL" autocomplete="off" style="width: 100%; border: 1.5px solid var(--border); border-radius: 8px; padding: 10px 12px; font-size: 0.9rem; background: var(--input-bg); color: var(--text-primary);">
+      </div>
+      <div class="form-actions" style="padding: 16px 24px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 12px; margin-top: 0;">
+        <button class="btn btn-ghost" id="resetAllCancelBtn">Cancel</button>
+        <button class="btn btn-danger" id="resetAllConfirmBtn" disabled>Permanently Reset Everything</button>
+      </div>
+    </div>
+  </div>
+  <!-- ═══════════════════════════════════════════ -->
+  <!-- GOOGLE MOCK AUTH MODAL                      -->
+  <!-- ═══════════════════════════════════════════ -->
+  <div class="modal-overlay" id="googleAuthModal">
+    <div class="modal modal-sm" style="max-width: 400px; border-radius: 12px; box-shadow: 0 12px 32px rgba(0,0,0,0.15);">
+      <div class="modal-header" style="justify-content: center; padding-top: 24px; padding-bottom: 8px; border-bottom: none;">
+        <svg width="32" height="32" viewBox="0 0 24 24" fill="none">
+          <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
+          <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
+          <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22c-.62-.27-1.15-.63-1.55-1.07l2.36-1.56z" fill="#FBBC05"/>
+          <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
+        </svg>
+      </div>
+      <div style="text-align: center; padding: 0 24px 16px;">
+        <h3 style="margin: 0 0 4px 0; font-weight: 600; font-size: 1.25rem;">Sign in with Google</h3>
+        <p style="color: var(--text-tertiary); font-size: 0.85rem; margin: 0;">to back up and restore your Prodomo data</p>
+      </div>
+      <div style="padding: 0 24px; margin-bottom: 24px;">
+        <div class="form-group" style="margin-bottom: 12px;">
+          <label for="googleEmailInput" style="display: block; font-weight: 500; font-size: 0.8rem; margin-bottom: 6px; color: var(--text-secondary);">Email address</label>
+          <input type="email" id="googleEmailInput" value="user@gmail.com" placeholder="name@gmail.com" style="width: 100%; border: 1.5px solid var(--border); border-radius: 8px; padding: 10px 12px; font-size: 0.9rem; background: var(--input-bg); color: var(--text-primary);">
+        </div>
+        <div class="form-group">
+          <label for="googleNameInput" style="display: block; font-weight: 500; font-size: 0.8rem; margin-bottom: 6px; color: var(--text-secondary);">Full name</label>
+          <input type="text" id="googleNameInput" value="Alex Productivity" placeholder="Your Name" style="width: 100%; border: 1.5px solid var(--border); border-radius: 8px; padding: 10px 12px; font-size: 0.9rem; background: var(--input-bg); color: var(--text-primary);">
+        </div>
+      </div>
+      <div class="form-actions" style="padding: 16px 24px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 12px; margin-top: 0; background: var(--modal-footer-bg, transparent);">
+        <button class="btn btn-ghost" id="googleAuthCancelBtn">Cancel</button>
+        <button class="btn btn-primary" id="googleAuthSubmitBtn">Sign In</button>
+      </div>
+    </div>
+  </div>
+  <!-- ═══════════════════════════════════════════ -->
+  <!-- TOAST NOTIFICATIONS                         -->
+  <!-- ═══════════════════════════════════════════ -->
+  <div class="toast-container" id="toastContainer"></div>
+  <!-- Keyboard shortcuts hint -->
+  <div class="shortcuts-hint">
+    Press <kbd class="kbd">?</kbd> for shortcuts
+  </div>
+  <!-- App Script -->
+  <script src="app.js"></script>
+</body>
+</html>
